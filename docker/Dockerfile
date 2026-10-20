@@ -82,6 +82,8 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     ros-${ROS_DISTRO}-ros2run \
     && rm -rf /var/lib/apt/lists/*
 
+#Need super_client_configuration_file.xml to be in container for the next command to work. Docker cannot access base computer files when building
+COPY docker/super_client_configuration_file.xml /root/clearpath/super_client_configuration_file.xml
 #generating an identical setup.bash on the jetson like it is on the husky
 RUN source /opt/ros/humble/setup.bash && \
     ros2 run clearpath_generator_common generate_bash -s /root/clearpath/
