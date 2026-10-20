@@ -76,6 +76,12 @@ RUN apt-get update && \
 RUN mkdir -p /root/clearpath/
 COPY docker/robot.yaml /root/clearpath/robot.yaml       
 
+#installing ros2run and other packages for next step
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    ros-${ROS_DISTRO}-ros2cli-common-extensions \
+    ros-${ROS_DISTRO}-ros2run \
+    && rm -rf /var/lib/apt/lists/*
+
 #generating an identical setup.bash on the jetson like it is on the husky
 RUN source /opt/ros/humble/setup.bash && \
     ros2 run clearpath_generator_common generate_bash -s /root/clearpath/
