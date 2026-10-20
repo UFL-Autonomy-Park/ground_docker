@@ -1,0 +1,45 @@
+serial_number: a200-0708
+version: 0
+system:
+  hosts:
+    - hostname: cpr-a200-0708
+      ip: 192.168.1.63
+    - hostname: discovery
+      ip: 192.168.1.201
+  ros2:
+    username: administrator
+    namespace: a200_0708
+    domain_id: 0
+    middleware:
+      implementation: rmw_fastrtps_cpp
+      discovery: server
+      profile: "/home/autonomypark/super_client_configuration_file.xml"
+      servers:
+        - hostname: discovery
+          port: 11811
+          enabled: true
+platform:
+  controller: ps4
+  attachments:
+    - name: front_bumper
+      type: a200.bumper
+      parent: front_bumper_mount
+    - name: rear_bumper
+      type: a200.bumper
+      parent: rear_bumper_mount
+    - name: top_plate
+      type: a200.top_plate
+
+sensors:
+  imu:
+  - model: microstrain_imu
+    urdf_enabled: true
+    launch_enabled: true
+    parent: base_link
+    xyz: [0.0, 0.0, 0.0]
+    rpy: [0.0, 0.0, 0.0]
+    ros_parameters:
+      microstrain_inertial_driver:
+        imu_frame_id: imu_0_link
+        port: /dev/microstrain_main
+        use_enu_frame: true

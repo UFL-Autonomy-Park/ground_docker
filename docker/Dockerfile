@@ -57,6 +57,34 @@ COPY docker/ros_entrypoint.sh \
 
 RUN chmod 755 /sbin/ground_ros_entrypoint.sh
 
+#Start of Kyle's code - trying to add clearpath packages into the docker container so that jetson and husky can communicate
+#Code is from https://docs.clearpathrobotics.com/docs/ros2humble/ros/installation/offboard_pc
+RUN wget https://packages.clearpathrobotics.com/public.key -O - | apt-key add -
+RUN sh -c 'echo \
+    "deb https://packages.clearpathrobotics.com/stable/ubuntu $(lsb_release -cs) main" > \
+    /etc/apt/sources.list.d/clearpath-latest.list'
+
+RUN wget \
+    https://raw.githubusercontent.com/clearpathrobotics/public-rosdistro/master/rosdep/50-clearpath.list \
+    -O /etc/ros/rosdep/sources.list.d/50-clearpath.list
+RUN rosdep update
+
+RUN apt-get update && \
+    apt-get install ros-humble-clearpath-desktop
+
+#Adding robot.yaml file to container so that jetson and husky have the same DDS configuration
+RUN mkdir -p /root/clearpath/
+COPY docker/robot.yaml /root/clearpath/robot.yaml       
+
+#generating an identical setup.bash on the jetson like it is on the husky
+RUN source /opt/ros/humble/setup.bash && \
+    ros2 run clearpath_generator_common generate_bash -s /root/clearpath/
+
+#sourcing the setup.bash file with every new terminal on the jetson
+RUN echo "source ~/clearpath/setup.bash" >> /root/.bashrc
+
+#End of Kyle's code
+
 WORKDIR ${GROUND_WS}
 
 ENTRYPOINT ["/sbin/ground_ros_entrypoint.sh"]
