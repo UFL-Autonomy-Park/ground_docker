@@ -70,7 +70,7 @@ RUN wget \
 RUN rosdep update
 
 RUN apt-get update && \
-    apt-get install ros-humble-clearpath-desktop
+    apt-get install -y ros-humble-clearpath-desktop
 
 #Adding robot.yaml file to container so that jetson and husky have the same DDS configuration
 RUN mkdir -p /root/clearpath/
