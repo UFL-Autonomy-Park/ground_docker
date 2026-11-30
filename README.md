@@ -72,6 +72,9 @@ Emlid udev, make sure plugged into USB to Ethernet adapter
 ### Base: Unitree
 Unitree nmcli, make sure plugged into main Ethernet port
 
+> [!IMPORTANT]
+> **Go1 power-up order.** The pack that powers the Jetson, Emlid and MicroStrain draws too much at boot for the Go1 to start properly. Power on the Go1, wait until it stands, then plug in the Jetson and its accessories. If the Emlid loses power or is replugged while the stack runs, `emlid_interface` restarts by itself (every 2 s until `/dev/emlid` is back). If the MicroStrain is replugged, restart the stack (`sudo docker compose restart`). Check that `/<namespace>/sensors/gps/fix` is publishing before trusting `autonomy_park/pose`: without GNSS the EKF keeps publishing on the IMU and leg odometry alone and drifts.
+
 ## Time sync with chrony
 > [!CAUTION]
 > **The Indoor Lab does not run a chrony time server yet.** The startup gate refuses to start ROS until the clock agrees with `TIME_SERVER`, so a robot pointed at the Indoor Lab (`TIME_SERVER=192.168.1.203`, chrony `server 192.168.1.203`) will publish **no topics at all** until chrony is set up on the Indoor Lab discovery server. Everything below assumes the Autonomy Park (`192.168.1.201`).
