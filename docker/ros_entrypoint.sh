@@ -75,4 +75,119 @@ else
     echo "Fast DDS Discovery Server profile disabled"
 fi
 
+readonly NETWORK_WAIT_TIMEOUT="${NETWORK_WAIT_TIMEOUT:-120}"
+readonly TIME_SERVER="${TIME_SERVER:-192.168.1.201}"
+readonly CLOCK_MAX_OFFSET_MS="${CLOCK_MAX_OFFSET_MS:-10}"
+readonly CLOCK_WAIT_TIMEOUT="${CLOCK_WAIT_TIMEOUT:-60}"
+
+# Seconds since boot. Elapsed times use this, not $SECONDS or date: those follow
+# the wall clock, which jumps when the clock is set.
+uptime_s() {
+    local up
+    read -r up _ < /proc/uptime
+    echo "${up%.*}"
+}
+
+# Wait for the network before starting ROS.
+#
+# Fast DDS picks the network interfaces it advertises when a participant is
+# created and never re-scans. Docker's restart policy starts this container as
+# soon as dockerd is up (after an unclean power-off the container is still
+# there and is restarted before ground-docker.service runs), which is often
+# before the lab network connects; the nodes then advertise only unreachable
+# addresses and are invisible to the rest of the network until restarted.
+#
+# The ground robots also have sensor/base Ethernet links (Velodyne, Unitree)
+# that come up independently of the lab network, and the lab interface name
+# differs between Jetsons, so instead of checking a fixed interface wait until
+# the kernel has a route to TIME_SERVER (the discovery server) with a source
+# address. If not within NETWORK_WAIT_TIMEOUT seconds, exit non-zero so the
+# restart policy retries.
+network_start="$(uptime_s)"
+until network_route="$(ip -4 -o route get "${TIME_SERVER}" 2>/dev/null)" && [[ "${network_route}" == *" src "* ]]; do
+    if (( $(uptime_s) - network_start >= NETWORK_WAIT_TIMEOUT )); then
+        echo "No route to ${TIME_SERVER} after ${NETWORK_WAIT_TIMEOUT}s; exiting so Docker restarts the container." >&2
+        exit 1
+    fi
+    sleep 2
+done
+echo "Network up: route to ${TIME_SERVER}: ${network_route} (uptime $(uptime_s)s)."
+
+# Wait until the clock agrees with the lab time server
+# (https://autonomypark.org/networking/chrony-time-sync/).
+#
+# Message ages are computed across machines, so every clock must agree with
+# TIME_SERVER. The clock counts as synced only when all of these hold on 3
+# consecutive checks, 1 s apart:
+#   - the kernel reports it synchronized (adjtimex state is not TIME_ERROR;
+#     chrony maintains this),
+#   - TIME_SERVER answers NTP with a valid reply, and
+#   - this clock is within CLOCK_MAX_OFFSET_MS of it (offset + delay/2, the
+#     worst case given the network delay).
+# ROS never starts on an unsynced clock: if the clock is not confirmed within
+# CLOCK_WAIT_TIMEOUT seconds, exit non-zero so the restart policy retries. No
+# topics is an obvious failure; topics with wrong stamps are not.
+read -r -d '' CLOCK_CHECK_PY <<'EOF' || true
+import ctypes, socket, struct, sys, time
+server, max_ms = sys.argv[1], float(sys.argv[2])
+# struct timex with modes = 0: read-only query. TIME_ERROR (5) means the kernel
+# considers the clock unsynchronized (STA_UNSYNC set; man 2 adjtimex).
+state = ctypes.CDLL(None, use_errno=True).adjtimex(ctypes.create_string_buffer(256))
+if state < 0 or state == 5:
+    print(f"kernel clock not synchronized (adjtimex state {state})")
+    sys.exit(1)
+NTP_EPOCH = 2208988800
+def to_ntp(t):
+    return struct.pack("!II", int(t) + NTP_EPOCH, int((t % 1) * 2**32))
+def from_ntp(b):
+    s, f = struct.unpack("!II", b)
+    return s - NTP_EPOCH + f / 2**32
+sock = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+sock.settimeout(1.0)
+req = bytearray(48)
+req[0] = 0x23  # NTP v4, client mode
+t0 = time.time()
+tx = to_ntp(t0)
+req[40:48] = tx
+try:
+    sock.sendto(req, (server, 123))
+    d, _ = sock.recvfrom(512)
+except OSError as e:
+    print(f"no NTP reply from {server}: {e}")
+    sys.exit(1)
+t3 = time.time()
+# Server mode, leap indicator not "alarm", stratum 1-15, and our request echoed
+if len(d) < 48 or d[0] & 7 != 4 or d[0] >> 6 == 3 or not 1 <= d[1] <= 15 or d[24:32] != tx:
+    print(f"unusable NTP reply from {server} (header 0x{d[0]:02x}, stratum {d[1]})")
+    sys.exit(1)
+t1, t2 = from_ntp(d[32:40]), from_ntp(d[40:48])
+offset = ((t1 - t0) + (t2 - t3)) / 2 * 1e3
+delay = ((t3 - t0) - (t2 - t1)) * 1e3
+msg = f"offset to {server} {offset:+.2f} ms, delay {delay:.2f} ms, server stratum {d[1]}"
+# The true offset lies within offset +/- delay/2
+if abs(offset) + delay / 2 > max_ms:
+    print(f"too far off: {msg}")
+    sys.exit(1)
+print(msg)
+EOF
+
+clock_start="$(uptime_s)"
+clock_ok=0
+while (( clock_ok < 3 )); do
+    if clock_status="$(python3 -c "${CLOCK_CHECK_PY}" "${TIME_SERVER}" "${CLOCK_MAX_OFFSET_MS}" 2>&1)"; then
+        clock_ok=$(( clock_ok + 1 ))
+    else
+        clock_ok=0
+        echo "Clock not yet in sync (uptime $(uptime_s)s): ${clock_status}"
+    fi
+    if (( clock_ok < 3 )); then
+        if (( $(uptime_s) - clock_start >= CLOCK_WAIT_TIMEOUT )); then
+            echo "Clock not confirmed in sync with ${TIME_SERVER} after ${CLOCK_WAIT_TIMEOUT}s (last check: ${clock_status}); exiting so Docker restarts the container. ROS is not started." >&2
+            exit 1
+        fi
+        sleep 1
+    fi
+done
+echo "Clock in sync with ${TIME_SERVER} (uptime $(uptime_s)s, 3 consecutive checks; last: ${clock_status})."
+
 exec "$@"

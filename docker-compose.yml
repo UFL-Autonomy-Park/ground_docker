@@ -5,7 +5,12 @@ x-ground-common: &ground-common
   network_mode: host
   ipc: host
   privileged: true
+  # The entrypoint is mounted from the repo so changes to it apply on the next
+  # `docker compose up -d` without rebuilding the image. Run through bash so a
+  # checkout that lost the file's executable bit still starts.
+  entrypoint: ["/bin/bash", "/sbin/ground_ros_entrypoint.sh"]
   volumes:
+    - ./docker/ros_entrypoint.sh:/sbin/ground_ros_entrypoint.sh:ro
     - /dev:/dev
     - ./ground_ws:/root/ground_ws
     - ./config/fastdds/super_client_config.xml:/etc/fastdds/super_client_config.xml:ro
@@ -18,6 +23,9 @@ x-ground-common: &ground-common
     RMW_IMPLEMENTATION: "${RMW_IMPLEMENTATION:-rmw_fastrtps_cpp}"
     USE_DISCOVERY_SERVER: "${USE_DISCOVERY_SERVER:-false}"
     USE_EXPERIMENT_WS: "false"
+    NETWORK_WAIT_TIMEOUT: "${NETWORK_WAIT_TIMEOUT:-120}"
+    CLOCK_WAIT_TIMEOUT: "${CLOCK_WAIT_TIMEOUT:-60}"
+    TIME_SERVER: "${TIME_SERVER:-192.168.1.201}"
 
 services:
   ground_bringup:

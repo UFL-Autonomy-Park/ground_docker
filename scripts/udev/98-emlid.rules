@@ -1,8 +1,6 @@
-SUBSYSTEMS=="usb" \
-, KERNEL=="ttyACM[0-9]*" \
-, ACTION=="add" \
-, ATTRS{idProduct}=="0010" \
-, ATTRS{idVendor}=="3032" \
-, MODE="666" \
-, SYMLINK+="emlid" \
-, GROUP="dialout"
+# Emlid receiver -> /dev/emlid
+#
+# Verified only on the Unitree Go1's Emlid Reach M+ (USB 3032:0012).
+# NOT yet checked: the Emlid Reach RS+ on the Unitree B1, Clearpath Husky and
+# Clearpath Jackal; its product ID may differ (README, Sensors: GPS).
+SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="3032", ATTRS{idProduct}=="0012", MODE="0666", GROUP="dialout", SYMLINK+="emlid"

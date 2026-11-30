@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# udev rule setup for Emlid Reach M+
+# udev rule setup for the Emlid Reach M+ (Unitree Go1)
 # This creates a persistent symlink so the device is always at /dev/emlid
 
 set -e
@@ -19,28 +19,22 @@ fi
 echo -e "${GREEN}=== Emlid udev Rule Setup ===${NC}"
 echo ""
 
-# FTDI device info
-VENDOR_ID="3032"
-PRODUCT_ID="0012"
+# Rule installed from this repo (verified on the Go1's Reach M+, 3032:0012)
+SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
+SOURCE_RULE="${SCRIPT_DIR}/udev/98-emlid.rules"
+UDEV_RULES_FILE="/etc/udev/rules.d/98-emlid.rules"
 SYMLINK_NAME="emlid"
 
-UDEV_RULES_FILE="/etc/udev/rules.d/98-emlid.rules"
+if [ ! -f "$SOURCE_RULE" ]; then
+  echo -e "${RED}Rules file not found: ${SOURCE_RULE}${NC}"
+  exit 1
+fi
 
-echo "Device Info:"
-echo "  Vendor ID:  $VENDOR_ID"
-echo "  Product ID: $PRODUCT_ID"
-echo "  Symlink:    /dev/$SYMLINK_NAME"
-echo ""
+echo -e "${YELLOW}Installing udev rule...${NC}"
+install -m 0644 "$SOURCE_RULE" "$UDEV_RULES_FILE"
 
-# Create the udev rule
-echo -e "${YELLOW}Creating udev rule...${NC}"
-cat <<EOF > $UDEV_RULES_FILE
-# Emlid Reach M+ GPS Unit
-SUBSYSTEM=="tty", KERNEL=="ttyACM[0-9]*", ATTRS{idVendor}=="$VENDOR_ID", ATTRS{idProduct}=="$PRODUCT_ID", MODE:="0666", SYMLINK+="$SYMLINK_NAME", GROUP+="dialout"
-EOF
-
-echo -e "${GREEN}udev rule created: $UDEV_RULES_FILE${NC}"
-cat $UDEV_RULES_FILE
+echo -e "${GREEN}udev rule installed: $UDEV_RULES_FILE${NC}"
+cat "$UDEV_RULES_FILE"
 
 # Reload udev rules
 echo ""
@@ -61,7 +55,3 @@ if [ -e "/dev/$SYMLINK_NAME" ]; then
 else
     echo -e "${YELLOW}Symlink not found yet. Please unplug and replug your device.${NC}"
 fi
-
-echo ""
-echo "Update your .env file to use:"
-echo "  EMLID_DEVICE_PATH=/dev/$SYMLINK_NAME"

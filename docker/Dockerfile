@@ -38,7 +38,7 @@ RUN mkdir -p /etc/ground
 RUN mkdir -p /tmp/ground_ws/src
 COPY config/ground.repos /etc/ground/ground.repos
 # Temporary clone so rosdep can get dependencies from package.xml
-# This workspace is deleted after the image is build
+# This workspace is deleted after the image is built
 RUN vcs import /tmp/ground_ws/src < /etc/ground/ground.repos
     
 # rosdep
@@ -51,6 +51,11 @@ RUN apt-get update && \
         -r -y && \
     rm -rf /var/lib/apt/lists/* && \
     rm -rf /tmp/ground_ws
+
+# iproute2 for the entrypoint's network wait
+RUN apt-get update && \
+    apt-get install -y --no-install-recommends iproute2 && \
+    rm -rf /var/lib/apt/lists/*
 
 COPY docker/ros_entrypoint.sh \
     /sbin/ground_ros_entrypoint.sh
