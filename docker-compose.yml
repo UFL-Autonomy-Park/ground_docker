@@ -45,7 +45,7 @@ services:
     command:
       - ros2
       - launch
-      - minimal_startup_ground
+      - ground_bringup
       - robot.launch.py
       - "platform:=${PLATFORM}"
       - "launch_platform:=${LAUNCH_PLATFORM}"

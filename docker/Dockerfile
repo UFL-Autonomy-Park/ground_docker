@@ -21,7 +21,6 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     libboost-all-dev \
     liblcm-dev \
     python3-pip \
-    python3-vcstool \
     python3-colcon-common-extensions \
     ros-${ROS_DISTRO}-rosidl-default-generators \
     ros-${ROS_DISTRO}-microstrain-inertial-driver \
@@ -33,14 +32,11 @@ RUN python3 -m pip install --no-cache-dir --index-url https://pypi.org/simple nm
 
 RUN mkdir -p ${GROUND_WS}
 RUN mkdir -p ${EXPERIMENT_WS}
-RUN mkdir -p /etc/ground
+# ground_common (the ground_ws/src/ground_common submodule), copied only so
+# rosdep can read its package.xml files; deleted below. The container
+# builds the mounted ground_ws itself (README)
+COPY ground_ws/src /tmp/ground_ws/src
 
-RUN mkdir -p /tmp/ground_ws/src
-COPY config/ground.repos /etc/ground/ground.repos
-# Temporary clone so rosdep can get dependencies from package.xml
-# This workspace is deleted after the image is built
-RUN vcs import /tmp/ground_ws/src < /etc/ground/ground.repos
-    
 # rosdep
 RUN apt-get update && \
     source /opt/ros/${ROS_DISTRO}/setup.bash && \

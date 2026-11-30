@@ -1,2 +1,4 @@
-ground_ws/
+ground_ws/build/
+ground_ws/install/
+ground_ws/log/
 experiment_ws/

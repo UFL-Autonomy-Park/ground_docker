@@ -18,7 +18,7 @@ sudo ./docker/jetson_build_dockerfile_from_sdk_and_l4T_version.sh \
 ## Pull Repo
 Let `${ROBOT_TYPE}` denote your platform. Valid options are `b1,go1,husky,jackal`
 ```bash
-git clone https://github.com/UFL-Autonomy-Park/ground_docker.git  && cd ground_docker
+git clone --recurse-submodules https://github.com/UFL-Autonomy-Park/ground_docker.git && cd ground_docker
 cp ".env.${ROBOT_TYPE}" .env
 ```
 
@@ -106,18 +106,7 @@ Build the image
 sudo docker compose build
 ```
 
-Install `ground_common` Repositories
-```bash
-mkdir -p ground_ws/src
-
-sudo docker compose run --rm ground_bringup bash -lc '
-    vcs import \
-        /root/ground_ws/src \
-        < /etc/ground/ground.repos
-'
-```
-
-Build workspace
+Build `ground_ws` ([ground_common](https://github.com/UFL-Autonomy-Park/ground_common), the `ground_ws/src/ground_common` submodule)
 ```bash
 sudo docker compose run --rm ground_bringup bash -lc '
     cd /root/ground_ws &&
@@ -129,10 +118,47 @@ sudo docker compose run --rm ground_bringup bash -lc '
 '
 ```
 
+```bash
+sudo chown -R "$USER:$USER" ground_ws/build ground_ws/install ground_ws/log
+```
+
 Run the container
 ```bash
 sudo docker compose up -d
 ```
+
+The robot moves only while the lab PC runs the dead man's switch
+(ground_common's README):
+```bash
+ros2 run ground_sign_of_life sign_of_life
+```
+
+## After setup: changing `ground_ws`
+After a `git pull` of this repository, or to use the newest ground_common:
+```bash
+cd ~/ground_docker
+git pull
+git submodule update --init
+```
+```bash
+sudo docker compose run --rm --no-deps ground_bringup bash -lc '
+    cd /root/ground_ws &&
+    colcon build \
+        --merge-install \
+        --symlink-install \
+        --cmake-args \
+            -DCMAKE_BUILD_TYPE=Release
+'
+```
+```bash
+sudo chown -R "$USER:$USER" ground_ws/build ground_ws/install ground_ws/log
+sudo docker compose up -d --force-recreate
+```
+
+To move to ground_common's newest commit on `1.0.x`, run
+`git submodule update --init --remote` instead and commit the new submodule
+commit. A change to a `package.xml`'s dependencies needs
+`sudo docker compose build` first.
 
 ## Optional: Add your own package
 First, ensure that your package does not require additional dependencies to build. Then, clone your repo and build it

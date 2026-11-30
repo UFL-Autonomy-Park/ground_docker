@@ -1,3 +1,11 @@
-ground_ws/
-experiment_ws/
+# Per-robot settings (README); never commit
 .env
+# colcon output, built inside the container (README)
+ground_ws/build/
+ground_ws/install/
+ground_ws/log/
+experiment_ws/
+
+# Python bytecode
+__pycache__/
+*.py[cod]
