@@ -1,4 +1,4 @@
 [submodule "ground_ws/src/ground_common"]
 	path = ground_ws/src/ground_common
 	url = https://github.com/UFL-Autonomy-Park/ground_common.git
-	branch = 1.0.x
+	branch = main
