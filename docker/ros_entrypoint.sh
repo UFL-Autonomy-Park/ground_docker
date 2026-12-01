@@ -77,7 +77,7 @@ fi
 
 readonly NETWORK_WAIT_TIMEOUT="${NETWORK_WAIT_TIMEOUT:-120}"
 readonly TIME_SERVER="${TIME_SERVER:-192.168.1.201}"
-readonly CLOCK_MAX_OFFSET_MS="${CLOCK_MAX_OFFSET_MS:-10}"
+readonly CLOCK_MAX_OFFSET_MS="${CLOCK_MAX_OFFSET_MS:-20}"
 readonly CLOCK_WAIT_TIMEOUT="${CLOCK_WAIT_TIMEOUT:-60}"
 
 # Seconds since boot. Elapsed times use this, not $SECONDS or date: those follow

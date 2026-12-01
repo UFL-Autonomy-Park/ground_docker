@@ -211,7 +211,7 @@ sudo ./scripts/setup-autostart.sh
 Fast DDS chooses which network addresses to advertise when a node starts and never re-scans. If ROS starts before the lab network connects, the robot's nodes run but are invisible to everything else. Before starting ROS (or any `docker compose run` command), the entrypoint waits for two things:
 
 1. **Network:** the Jetson has a route to `TIME_SERVER` (the discovery server, `192.168.1.201` by default) with a source address, i.e. it is on the lab network.
-2. **Clock:** the clock agrees with `TIME_SERVER` within 10 ms (`CLOCK_MAX_OFFSET_MS`) on 3 checks in a row.
+2. **Clock:** the clock agrees with `TIME_SERVER` within 20 ms (`CLOCK_MAX_OFFSET_MS`) on 3 checks in a row.
 
 > [!IMPORTANT]
 > If either wait times out (`NETWORK_WAIT_TIMEOUT`, default 120 s; `CLOCK_WAIT_TIMEOUT`, default 60 s; all in `.env`, as is `TIME_SERVER`), the container exits without starting ROS and Docker restarts it, which repeats until both pass. A robot that cannot reach the discovery server therefore publishes **no topics at all**. This is on purpose: topics stamped by a wrong clock look like a working robot.
