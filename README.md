@@ -158,7 +158,7 @@ sudo chown -R "$USER:$USER" ground_ws/build ground_ws/install ground_ws/log
 sudo docker compose up -d --force-recreate
 ```
 
-To move to ground_common's newest commit on `1.0.x`, run
+To move to ground_common's newest commit on `main`, run
 `git submodule update --init --remote` instead and commit the new submodule
 commit. A change to a `package.xml`'s dependencies needs
 `sudo docker compose build` first.
