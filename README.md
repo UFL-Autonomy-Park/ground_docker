@@ -66,8 +66,14 @@ LiDAR nmcli
 ### Sensors: GPS
 Emlid udev, make sure plugged into USB to Ethernet adapter
 
-> [!WARNING]
-> `scripts/setup-udev-emlid.sh` (`scripts/udev/98-emlid.rules`) maps the Emlid Reach M+ (USB ID `3032:0012`) and Reach RS+ (`3032:0010`) to `/dev/emlid`; both were checked on a Go1. Another receiver needs its ID added. Check with `lsusb | grep 3032` and `ls -l /dev/emlid`.
+`scripts/setup-udev-emlid.sh` installs `scripts/udev/98-emlid.rules`, which maps the Emlid Reach M+ (USB ID `3032:0012`) or Reach RS+ (`3032:0010`) to `/dev/emlid`. Run it once when setting up the Jetson. The rule stays installed across reboots, so it does not need running again.
+```bash
+sudo ./scripts/setup-udev-emlid.sh
+ls -l /dev/emlid
+```
+
+> [!IMPORTANT]
+> After swapping the receiver (e.g. M+ for RS+), or pulling a change to the rule, run the script again yourself. Nothing reruns it automatically. If `/dev/emlid` is missing, `lsusb | grep 3032` shows the receiver's ID; one not listed above needs adding to the rule. The receiver must output NMEA over Serial, USB-to-PC (ReachView, Position output).
 
 ### Base: Unitree
 Unitree nmcli, make sure plugged into main Ethernet port
@@ -136,6 +142,18 @@ The robot moves only while the lab PC runs the dead man's switch
 ros2 run ground_sign_of_life sign_of_life
 ```
 
+## Auto-start on boot
+Starts the stack at boot and stops it cleanly at shutdown. The first script removes any previous auto-start, so this is safe to run again.
+```bash
+cd ~/ground_docker
+sudo bash scripts/remove-autostart.sh
+sudo bash scripts/setup-autostart.sh
+sudo systemctl start ground-docker.service
+systemctl is-enabled ground-docker.service
+```
+
+The last command should print `enabled`.
+
 ## After setup: changing `ground_ws`
 After a `git pull` of this repository, or to use the newest ground_common:
 ```bash
@@ -192,13 +210,6 @@ sudo docker compose \
     -f sample.experiment.yml \
     up -d
 ```
-
-## Optional: Auto-start on boot
-```bash
-chmod +x scripts/setup-autostart.sh
-sudo ./scripts/setup-autostart.sh
-```
-
 
 ## Notes
 > [!IMPORTANT]
