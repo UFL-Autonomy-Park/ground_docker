@@ -67,7 +67,7 @@ LiDAR nmcli
 Emlid udev, make sure plugged into USB to Ethernet adapter
 
 > [!WARNING]
-> `scripts/setup-udev-emlid.sh` (`scripts/udev/98-emlid.rules`) has only been checked on the **Unitree Go1**, which uses an Emlid Reach M+ (USB ID `3032:0012`). The Unitree B1, Clearpath Husky and Clearpath Jackal use an Emlid Reach RS+, which has **not been checked yet**; its USB product ID may differ, in which case `/dev/emlid` will not appear. Check with `lsusb | grep 3032` and `ls -l /dev/emlid`.
+> `scripts/setup-udev-emlid.sh` (`scripts/udev/98-emlid.rules`) maps the Emlid Reach M+ (USB ID `3032:0012`) and Reach RS+ (`3032:0010`) to `/dev/emlid`; both were checked on a Go1. Another receiver needs its ID added. Check with `lsusb | grep 3032` and `ls -l /dev/emlid`.
 
 ### Base: Unitree
 Unitree nmcli, make sure plugged into main Ethernet port

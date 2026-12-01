@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# udev rule setup for the Emlid Reach M+ (Unitree Go1)
+# udev rule setup for the Emlid Reach M+ or RS+
 # This creates a persistent symlink so the device is always at /dev/emlid
 
 set -e
@@ -19,7 +19,7 @@ fi
 echo -e "${GREEN}=== Emlid udev Rule Setup ===${NC}"
 echo ""
 
-# Rule installed from this repo (verified on the Go1's Reach M+, 3032:0012)
+# Rule installed from this repo (Reach M+ 3032:0012, Reach RS+ 3032:0010)
 SCRIPT_DIR="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 SOURCE_RULE="${SCRIPT_DIR}/udev/98-emlid.rules"
 UDEV_RULES_FILE="/etc/udev/rules.d/98-emlid.rules"
